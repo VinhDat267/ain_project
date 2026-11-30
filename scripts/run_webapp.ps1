@@ -27,7 +27,9 @@ if (-not (Test-Path $PythonExe)) {
     throw "Virtual environment python not found at '$PythonExe'. Create .venv and install requirements first."
 }
 
-& $PythonExe -c "import fastapi, uvicorn" 2>$null
+# find_spec prints nothing when a package is missing. An import would print a traceback on
+# stderr, which Windows PowerShell 5.1 turns into a terminating error under "Stop".
+& $PythonExe -c "import importlib.util, sys; sys.exit(0 if all(importlib.util.find_spec(m) for m in ('fastapi', 'uvicorn')) else 1)"
 if ($LASTEXITCODE -ne 0) {
     Write-Host "Installing FastAPI backend dependencies into .venv..."
     & $PythonExe -m pip install -r $BackendReqs
