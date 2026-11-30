@@ -27,9 +27,10 @@ ABSTRACT = (
     "match labels, per-feature explanations and a refusal banner that names the failed gate. On the course's "
     "120-query benchmark the system reaches a full MRR of 0.943, 97.1% intent accuracy, 15/15 refused "
     "out-of-corpus questions and 108/120 correct end-to-end decisions, against a balanced end-to-end accuracy of "
-    "0.614 for a Jaccard baseline. That benchmark, however, was inspected during development. On 146 "
-    "team-written development queries the same configuration refuses only 12/20 out-of-corpus questions and "
-    "ranks the correct document first for 5/28 heavy paraphrases. The main limitation is lexical matching: the "
+    "0.614 for a Jaccard baseline. That benchmark, however, was inspected during development. On a 146-query "
+    "development split not used for tuning, the same configuration refuses only 12 of the team’s 20 "
+    "out-of-corpus questions and ranks the correct document first for 5 of the 28 hand-written paraphrases. "
+    "The main limitation is lexical matching: the "
     "system cannot connect synonyms, and its abstention threshold does not transfer from the benchmark to fresh "
     "questions."
 )
@@ -258,28 +259,40 @@ BLOCKS = [
     ("h1", "3  System Architecture and Algorithm Design"),
     ("h2", "3.1  User Flow"),
     ("p", "The student starts the Streamlit application with one command (Appendix A), types a question or picks "
-          "a sample and presses Enter. Figure {fig:flow1}(a) shows the typical case: a banner with the predicted "
-          "intent, its confidence and the matching office, then three answer cards. Each card states its source "
+          "a sample and presses Enter. Figure {fig:flow1}(a) shows the typical case (markers 1–5): a banner with "
+          "the predicted intent, its confidence and the matching office, the values of both gates, then three "
+          "answer cards. Each card states its source "
           "file (faq.json, or notices.json with the publication date), a match label derived from the cosine (Strong ≥ "
           "0.35, Possible 0.22–0.35, Weak < 0.22, shown in words, not colour alone), a cosine bar and the "
-          "full answer with the query terms in bold. *Helpful* and *Needs clarification* buttons store a "
-          "vote in a local file."),
-    ("p", "When the gate refuses (Figure {fig:flow1}(b)), the application shows the refusal banner required by "
+          "full answer with the query terms in bold. *Helpful* and *Needs Clarification* buttons below the cards "
+          "store a vote in a local file."),
+    ("p", "When the gate refuses (Figure {fig:flow1}(b), markers 6–9), the application shows the refusal banner required by "
           "the assignment, states which gate failed with the measured values (here the cosine 0.39 passed and the "
           "intent confidence 29% failed), lists the seven covered topics and suggests how to rephrase. It shows "
           "no office routing, because the intent guess on a refused question is unreliable. A question in "
           "Vietnamese receives a bilingual notice that the corpus is in English."),
-    ("fig2", "flow1", "Student view of the application: answer cards and the refusal path.",
-     [("../output/playwright/live-demo/01-normal.png", "(a) A typical question answered with three cards."),
-      ("../output/playwright/live-demo/05-kayak.png", "(b) An out-of-corpus question refused; the banner names "
-                                                       "the failed gate.")]),
-    ("p", "The sidebar exposes the cosine floor slider, while *Research & Inspector Mode* (Figure {fig:flow2}(a)) "
-          "adds the intent gate, *k* and an explain() table under each card listing the "
-          "n-grams that contribute most to its cosine. The second tab (Figure {fig:flow2}(b)) is an evaluation "
-          "dashboard that reads every number from the result files of Section 4, including the development split."),
-    ("fig2", "flow2", "Inspector mode and the evaluation dashboard.",
-     [("figures/fig_inspector_explain.png", "(a) Threshold sliders and explain() for failure F1 of Section 5.2."),
-      ("figures/fig_dashboard.png", "(b) Dashboard read from the committed result files.")]),
+    ("fig2", "flow1", "Student view of the application: answer cards and the refusal path (screenshots, cropped; "
+                      "the numbered markers were added for this report).",
+     [("figures/fig_answer.png", "(a) “How do I reset my Student Portal password?”: **1** intent, confidence and "
+                                 "office; **2** values of both gates; **3** source file and match label; **4** "
+                                 "cosine; **5** answer with the query terms in bold. Only the first card is shown.",
+       11.5),
+      ("figures/fig_refusal.png", "(b) “Can I rent a kayak from the campus recreation center?”: **6** refusal "
+                                  "banner required by the assignment; **7** the failed gate and the measured "
+                                  "values; **8** covered topics; **9** how to rephrase.", 11.5)]),
+    ("p", "The sidebar exposes the cosine floor slider, while *Research & Inspector Mode* (Figure {fig:flow2}(a), "
+          "markers 1–5) adds the intent gate, *k* and an explain() table under each card listing the "
+          "n-grams that contribute most to its cosine. The second tab (Figure {fig:flow2}(b), markers 6–8) is an "
+          "evaluation dashboard that reads every number from the result files of Section 4, including the "
+          "development split."),
+    ("fig2", "flow2", "Inspector mode and the evaluation dashboard (screenshots, cropped; markers added).",
+     [("figures/fig_inspector_explain.png", "(a) Scenario S5, failure F1 of Section 5.2: **1** intent gate and "
+                                            "**2** *k* sliders; **3** the class-overlap FAQ ranked first (cosine "
+                                            "0.268); **4** its explain() table, led by n-grams of *overlap*; **5** "
+                                            "the correct exam-conflict FAQ, second (0.189).", 14.5),
+      ("figures/fig_dashboard.png", "(b) Dashboard read from the committed result files: **6** benchmark "
+                                    "ranking and intent metrics; **7** refusal and abstention metrics; **8** the "
+                                    "development-split results.", 10.5)]),
     ("h2", "3.2  System Overview"),
     ("fig", "arch", "High-level architecture of the system.", "figures/fig_architecture.png", 10.5),
     ("p", "In Figure {fig:arch}, the user interface (starter/app.py, or the React front end served by FastAPI "
@@ -288,9 +301,11 @@ BLOCKS = [
           "On first use the core builds the char_wb index of the 112 documents and fits the intent classifier, "
           "and caches both. The retriever returns every document with its cosine and the classifier returns the "
           "seven posteriors; the dual gate of Equation ({eq:gate}) then returns the top-*k* (document, score) "
-          "pairs or an empty list, which the interface renders as cards or a refusal. The evaluation scripts call "
-          "the same two functions with the same configuration objects, so Sections 4 and 5 measure exactly the "
-          "code a student uses; the web app reuses the core unchanged behind REST endpoints."),
+          "pairs or an empty list, which the interface renders as cards or a refusal. The scenario script of "
+          "Section 5 calls the two functions directly, and scripts/evaluate.py builds its retriever and "
+          "classifier from the same default configuration objects and thresholds, so the final-system results "
+          "in Sections 4 and 5 measure the configuration a student uses; the web app reuses the core unchanged "
+          "behind REST endpoints."),
     ("h2", "3.3  Algorithm Design"),
     ("p", "Algorithm 1 gives the query path; the index (vocabulary, idf and the row-normalised document matrix "
           "*M*) is built once with Equation ({eq:tfidf})."),
@@ -335,7 +350,9 @@ BLOCKS = [
       ["Ranking: cosine", "Okapi BM25",
        "Bounded in [0, 1], so one absolute floor fits every query, and exactly decomposable for explain()"],
       ["Intent: word TF-IDF + Logistic Regression, C = 10", "Naive Bayes, k-NN, linear SVM",
-       "Best cross-validated accuracy (Table {tab:cv}) and posteriors usable as a gate; LinearSVC has none"],
+       "Posteriors usable as a gate (LinearSVC has none); best mean accuracy at default settings in Table "
+       "{tab:cv}, within one standard deviation of the linear SVM. C = 10 and sublinear TF were kept from the "
+       "midterm study, not cross-validated"],
       ["Abstention: conjunctive dual gate", "None; cosine threshold only",
        "Cosine alone refuses 1/15 benchmark out-of-corpus questions; with the intent gate 15/15"],
       ["Product: three cards, labels, explain()", "One answer; raw scores only",
@@ -389,7 +406,9 @@ BLOCKS = [
        "**12/20**", "**0.659**"]],
      [2049, 1003, 1003, 1003, 1003, 1003, 1003, 1003], {"size": 19, "center_from": 1}),
     ("p", "Sources: test/frozen_compare.csv, dev/ablation_E0, E1, E7_compare.csv and final-dev/summary.csv under "
-          "experiments/results/.", {"style": "Caption"}),
+          "experiments/results/. The midterm build was not run on the development split: it differs from the "
+          "final build only by the zero-score guard, which can change a decision only when *τ*_{s} = 0, so at "
+          "*τ*_{s} = 0.15 it makes the same decision as the final build on every query.", {"style": "Caption"}),
     ("p", "**Benchmark.** The final system raises balanced E2E from 0.614 (Jaccard) and 0.643 (word TF-IDF) to "
           "0.914 through two effects. The char_wb retriever lifts paraphrase MRR@10 from 0.743 to 0.827 and typo "
           "Hit@1 from 0.943 to 1.000; without any gate it already reaches 0.679. The gate refuses all 15 OOC "
@@ -496,7 +515,7 @@ BLOCKS = [
     ("p", "**F1 — synonym mismatch (S5 and benchmark q_056).** “Two of my finals overlap on the same day - "
           "who do I tell?” expects faq_exam_02 (“Two of my final exams are scheduled at the same "
           "time”) but returns faq_class_schedule_02 (“How do I check if two of my classes overlap in "
-          "time?”), 0.268 against 0.189. The explain() table in Figure {fig:flow2}(a) shows why: the largest "
+          "time?”), 0.268 against 0.189. The explain() table in Figure {fig:flow2}(a) (marker 4) shows why: the largest "
           "contributions are n-grams of *overlap* (erl, erla, erlap, overl, …, 0.0169 each), a word in the "
           "class FAQ but not in the exam FAQ, which says *conflict*. The mirror case q_056 (“How can I tell "
           "if my class times conflict with each other?”) ranks the class FAQ 11th because the n-grams of "
@@ -553,9 +572,9 @@ BLOCKS = [
           "and 11 of the 119 answered development questions (per_query.csv). Next steps: (1) collect a fresh "
           "held-out set written by someone who has not seen the corpus, including questions about notices, and "
           "choose *τ*_{p} on a validation part of it; (2) add a curated synonym table and question/answer "
-          "weighting, measured on the development paraphrases; (3) add an out-of-scope class trained on negative "
-          "questions and calibrate the classifier; (4) refuse or flag an answer whose top document disagrees "
-          "with the predicted intent."),
+          "weighting, measured on the development paraphrases; (3) make the intent gate stricter: add an "
+          "out-of-scope class trained on negative questions, calibrate the classifier, and refuse or flag an "
+          "answer whose top document disagrees with the predicted intent."),
     ("h2", "6.2  Ethical Considerations"),
     ("p", "The main risk is over-trust: a well-formatted card looks authoritative even when it is the wrong "
           "document, which happens silently for 10 of the 105 in-corpus benchmark questions. The application "
@@ -573,9 +592,10 @@ BLOCKS = [
           "a full MRR of 0.943 and 108/120 correct decisions with all 15 out-of-corpus questions refused, well "
           "above a Jaccard baseline (balanced E2E 0.914 against 0.614). On the 146-query development split, which "
           "the configuration was never tuned on, it keeps perfect normal and typo retrieval but refuses only 12 of "
-          "the team's 20 out-of-corpus questions and rarely finds heavily reworded ones. The main lesson concerns evaluation more than algorithms: a threshold chosen "
-          "while looking at the test set looks perfect on that set, and only an untouched split shows how the "
-          "system will behave for real students."),
+          "the team’s 20 out-of-corpus questions and rarely finds heavily reworded ones. The main lesson concerns "
+          "evaluation more than algorithms: a threshold chosen while looking at the benchmark looks perfect on "
+          "that benchmark, and only a split that was not used for tuning shows how the system behaves on new "
+          "questions."),
 ]
 
 REFERENCES = {
@@ -640,7 +660,7 @@ REPRO_LINES = [
     ".venv/bin/python experiments/scenarios.py    # Table 6",
     ".venv/bin/python experiments/business_metrics.py  # top-3 delivery 101/105",
     ".venv/bin/python scripts/make_architecture.py       # Figure 3",
-    "# Figures 1-2: screenshots of the Streamlit app, see code/README.md",
+    "# Figures 1-2: annotated screenshots of the Streamlit app, see code/README.md",
     ".venv/bin/python -m streamlit run starter/app.py  # the application",
     "# Repository: https://github.com/VinhDat267/ain_project",
 ]
@@ -669,4 +689,8 @@ AI_TOOLS = [
      "Frontend UI/UX design for the standalone web app, CI workflow expansion, final milestone audit, "
      "Streamlit UX polish and submission packaging checks. All changes were verified by automated tests.",
      "webapp/, .github/, starter/app.py, README.md, notes/, scripts/"),
+    ("OpenAI Codex (OpenAI, GPT models)",
+     "Independent review of the repository and this report before submission; each finding was checked and "
+     "the confirmed ones were fixed.",
+     "Review only; fixes in experiments/, starter/app.py, webapp/backend/, tests/, report/, README.md, notes/"),
 ]
