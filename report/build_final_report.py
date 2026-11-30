@@ -160,13 +160,16 @@ class Builder:
             p.paragraph_format.keep_with_next = True
         r = p.add_run(f"{kind} ")
         r.bold = True
+        # The number is bold like "Figure" and ":"; Word formats an updated field result like the
+        # first character of its code, so the code run is bold too.
+        bold = "<w:rPr><w:b/></w:rPr>"
         p._p.append(parse_xml(
-            f'<w:r {nsdecls("w")}><w:fldChar w:fldCharType="begin"/></w:r>'))
-        p._p.append(parse_xml(f'<w:r {nsdecls("w")}><w:instrText xml:space="preserve">SEQ {kind} \\* ARABIC'
+            f'<w:r {nsdecls("w")}>{bold}<w:fldChar w:fldCharType="begin"/></w:r>'))
+        p._p.append(parse_xml(f'<w:r {nsdecls("w")}>{bold}<w:instrText xml:space="preserve">SEQ {kind} \\* ARABIC'
                               f'</w:instrText></w:r>'))
-        p._p.append(parse_xml(f'<w:r {nsdecls("w")}><w:fldChar w:fldCharType="separate"/></w:r>'))
-        p._p.append(parse_xml(f'<w:r {nsdecls("w")}><w:rPr><w:noProof/></w:rPr><w:t>{number}</w:t></w:r>'))
-        p._p.append(parse_xml(f'<w:r {nsdecls("w")}><w:fldChar w:fldCharType="end"/></w:r>'))
+        p._p.append(parse_xml(f'<w:r {nsdecls("w")}>{bold}<w:fldChar w:fldCharType="separate"/></w:r>'))
+        p._p.append(parse_xml(f'<w:r {nsdecls("w")}><w:rPr><w:b/><w:noProof/></w:rPr><w:t>{number}</w:t></w:r>'))
+        p._p.append(parse_xml(f'<w:r {nsdecls("w")}>{bold}<w:fldChar w:fldCharType="end"/></w:r>'))
         r = p.add_run(": ")
         r.bold = True
         add_runs(p, text)
@@ -262,28 +265,18 @@ class Builder:
         p.add_run().add_picture(str((HERE / path).resolve()), width=Cm(width_cm))
         self.caption("Figure", label, caption, keep_next=False)
 
-    def figure_pair(self, label: str, caption: str, items) -> None:
-        table = self.doc.add_table(rows=2, cols=2)
-        table.autofit = False
-        tbl_pr = table._tbl.tblPr
-        tbl_pr.append(parse_xml(f'<w:tblLayout {nsdecls("w")} w:type="fixed"/>'))
-        for col, (path, sub_caption) in enumerate(items):
-            for row in range(2):
-                table.cell(row, col).width = Cm(8.0)
-            pic = table.cell(0, col).paragraphs[0]
-            pic.alignment = WD_ALIGN_PARAGRAPH.CENTER
-            pic.paragraph_format.keep_with_next = True
-            pic.paragraph_format.space_after = Pt(2)
+    def figure_stack(self, label: str, caption: str, items) -> None:
+        """Sub-figures (a), (b) one under the other, each at its own width with its sub-caption.
+
+        Full-width screenshots stay legible, which two side by side at half width were not.
+        Every paragraph keeps with the next, so a figure and its caption stay on one page.
+        """
+        for path, sub_caption, width_cm in items:
+            pic = self.par("", align=WD_ALIGN_PARAGRAPH.CENTER, keep_next=True, space_after=2)
             pic.paragraph_format.line_spacing = 1.0
-            pic.add_run().add_picture(str((HERE / path).resolve()), width=Cm(7.75))
-            cap = table.cell(1, col).paragraphs[0]
-            cap.style = self.doc.styles["Table Text"]
-            cap.alignment = WD_ALIGN_PARAGRAPH.CENTER
-            cap.paragraph_format.keep_with_next = True
+            pic.add_run().add_picture(str((HERE / path).resolve()), width=Cm(width_cm))
+            cap = self.par("", style="Table Text", align=WD_ALIGN_PARAGRAPH.CENTER, keep_next=True, space_after=8)
             add_runs(cap, sub_caption, size=20)
-        for row in table.rows:
-            row._tr.get_or_add_trPr().append(parse_xml(f'<w:cantSplit {nsdecls("w")}/>'))
-        self._append(table._tbl)  # move it before the final sectPr (add_table already did; harmless)
         self.caption("Figure", label, caption, keep_next=False)
 
     def code(self, lines: list[str]) -> None:
@@ -394,7 +387,7 @@ def build(class_code: str, group: str, month: str, output: Path) -> Path:
         elif kind == "fig":
             b.figure(*block[1:])
         elif kind == "fig2":
-            b.figure_pair(*block[1:])
+            b.figure_stack(*block[1:])
         elif kind == "code":
             b.code(block[1])
         else:
@@ -422,7 +415,8 @@ def build(class_code: str, group: str, month: str, output: Path) -> Path:
     # Appendix C.
     b.heading("Appendix C  Use of Generative AI Tools", 1)
     b.par("The team remains responsible for every claim, number and citation in this report. All results were "
-          "regenerated from the committed scripts, and every reference was checked against its source.")
+          "regenerated from the committed scripts, and every reference was checked against its source.",
+          keep_next=True)  # keeps the heading, this note and Table 8 on one page
     widths = [2600, 4100, 2370]
     tbl_rows = [list(row) for row in C.AI_TOOLS]
     b.table("aitools", "Generative AI tools used in the project.", [["Tool", "Purpose", "Sections or files "

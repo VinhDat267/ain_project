@@ -76,13 +76,13 @@ Các lệnh dưới đây khớp với Phụ lục A của báo cáo. Mỗi scri
 .venv/bin/python scripts/make_architecture.py         # Hình 3 (kiến trúc)
 ```
 
-- Hình 1 và 2 là ảnh chụp ứng dụng Streamlit:
+- Hình 1 và 2 là ảnh chụp ứng dụng Streamlit, đã cắt và đánh số để chú thích:
   - Hình 1(a): câu *"How do I reset my Student Portal password?"*.
   - Hình 1(b): câu *"Can I rent a kayak from the campus recreation center?"*.
   - Hình 2(a): câu S5 *"Two of my finals overlap on the same day - who do I tell?"*, bật Research & Inspector Mode.
   - Hình 2(b): tab Dashboard.
 
-  Ảnh Hình 1 nằm ở `output/playwright/live-demo/` (`01-normal.png`, `05-kayak.png`); cách chụp ghi trong `observations.json` cùng thư mục.
+  Ảnh nằm ở `report/figures/` trên GitHub. Khi ứng dụng đang chạy, `report/make_screenshots.py` chụp lại và đánh số cả bốn ảnh. Script này cần Playwright, không có trong `requirements.txt`.
 - Hai test bị deselect trong `pytest.ini` là test của đề kiểm tra rằng `classify_intent` và `retrieve` vẫn còn là stub. Chúng sai khi lõi đã được cài đặt, nên được bỏ qua.
 - Batch `--split test --final` đã chạy một lần và ghi `experiments/results/test/LOCK`. Muốn chạy lại phải thêm `--rerun-reason "<lý do>"`. Kết quả của lần chạy đó đã có sẵn trong `experiments/results/test/`.
 
