@@ -4,6 +4,8 @@ Trợ lý trả lời câu hỏi hành chính cho sinh viên, xây bằng các k
 
 [![project-12-tests](https://github.com/VinhDat267/ain_project/actions/workflows/project-12-tests.yml/badge.svg)](https://github.com/VinhDat267/ain_project/actions/workflows/project-12-tests.yml)
 
+Repo GitHub: <https://github.com/VinhDat267/ain_project>
+
 ## Hệ thống làm gì
 
 Người dùng gõ một câu hỏi tiếng Anh, ví dụ *"When is tuition due for the semester?"*. Hệ thống:
@@ -12,14 +14,27 @@ Người dùng gõ một câu hỏi tiếng Anh, ví dụ *"When is tuition due 
 2. **Truy hồi tài liệu:** tìm các FAQ và thông báo liên quan nhất bằng **TF-IDF và cosine similarity**, kèm điểm tương đồng và nguồn.
 3. **Từ chối trả lời** khi câu hỏi nằm ngoài kho tài liệu, thay vì bịa ra câu trả lời.
 
-Hệ thống không dùng LLM. Phần truy hồi tự viết bằng Python/numpy; phần phân loại intent dùng scikit-learn (Naive Bayes, Logistic Regression).
+Hệ thống không dùng LLM. Phần truy hồi tự viết bằng Python/numpy (TF-IDF n-gram ký tự `char_wb` 3–5, sublinear TF, cosine). Phần phân loại intent dùng scikit-learn (Logistic Regression trên TF-IDF từ). Hệ thống chỉ trả lời khi qua cả hai cổng: **cosine ≥ 0,15** và **độ tin cậy intent ≥ 0,34**.
 
 ```text
-câu hỏi ─► tokenize ─► vector TF-IDF ─► cosine với 112 tài liệu ─► xếp hạng ─► dưới ngưỡng? ─► top-k hoặc từ chối
-   └─────► BoW / TF-IDF ─► Naive Bayes / Logistic Regression ─► (intent, độ tin cậy)
+câu hỏi ─► tokenize ─► vector TF-IDF ─► cosine với 112 tài liệu ─► xếp hạng ─┐
+   └─────► TF-IDF từ ─► Logistic Regression ─► (intent, độ tin cậy) ─────────┴─► qua 2 cổng? ─► top-k hoặc từ chối
 ```
 
-## Cài đặt và chạy
+## Kết quả chính
+
+| Chỉ số | Benchmark 120 câu của đề | Tập dev 146 câu nhóm tự viết |
+|---|---|---|
+| Paraphrase MRR@10 | 0,827 | 0,320 |
+| Typo Hit@1 | 1,000 | 1,000 |
+| Độ chính xác intent (câu trong kho) | 97,1% (102/105) | 92,1% (116/126) |
+| Câu ngoài kho bị từ chối | 15/15 | 12/20 |
+| Quyết định đúng (end-to-end) | 108/120 | 111/146 |
+| Balanced E2E | 0,914 | 0,659 |
+
+Hai ngưỡng được chọn khi nhóm đã xem benchmark, nên số trên benchmark là lạc quan. Tập dev cho ước lượng sát thực tế hơn: câu paraphrase vẫn là điểm yếu, và 8/20 câu ngoài kho vẫn được trả lời. Phân tích đầy đủ ở mục 4–5 của báo cáo cuối kỳ.
+
+## Cài đặt
 
 Cần **Python 3.11**.
 
@@ -30,89 +45,26 @@ python3.11 -m venv .venv
 
 Trên Windows (PowerShell), tạo venv bằng `py -3.11 -m venv .venv` và thay `.venv/bin/python` bằng `.\.venv\Scripts\python.exe` ở mọi lệnh.
 
-Chạy kiểm thử (hai test kiểm tra stub của đề được deselect trong `pytest.ini`):
-
-```bash
-.venv/bin/python -m pytest -q
-```
-
-Mở ứng dụng demo (Streamlit gốc):
+## Chạy ứng dụng
 
 ```bash
 .venv/bin/python -m streamlit run starter/app.py
 ```
 
-Mở ứng dụng web độc lập (FastAPI + React/TypeScript, chạy song song với `starter/app.py` trên port `8000`):
+Mở <http://localhost:8501>. Ứng dụng chạy hoàn toàn offline và có:
 
-```powershell
-# Chạy 1 lệnh local (tự build frontend nếu chưa có và phục vụ tại http://127.0.0.1:8000)
-.\scripts\run_webapp.ps1
+- ô nhập câu hỏi, nhãn intent kèm phần trăm độ tin cậy;
+- thẻ kết quả top-k ghi nguồn (`faq.json` hoặc `notices.json`) và điểm cosine;
+- thanh trượt ngưỡng cosine, banner từ chối *"Information not found — please contact the administrative office."*;
+- chế độ **Research & Inspector Mode**: thanh trượt cổng intent và top-k, bảng `explain()` cho từng đặc trưng, so sánh 3 cách truy hồi;
+- tab **Dashboard** với số liệu đánh giá.
 
-# Hoặc chế độ dev (FastAPI reload + Vite HMR tại http://127.0.0.1:5173)
-.\scripts\run_webapp.ps1 -Dev
+## Tái lập số liệu của báo cáo
 
-# Hoặc đóng gói và chạy bằng Docker (port 8000)
-docker compose up --build
-```
-
-## Bản midterm tích hợp từ tài liệu của nhóm
-
-Phần code mẫu ở mục 12 của `Project12_Nghien_cuu_thuat_toan.md` (tài liệu nghiên cứu
-nội bộ của nhóm, **không nằm trong repo**) đã được ghép vào cấu trúc module hiện có:
-
-- Retrieval: **TF-IDF char_wb 3–5, sublinear TF, L2 + cosine**, tự viết bằng numpy;
-  được đối chiếu điểm số với scikit-learn.
-- Intent: **TF-IDF từ + Logistic Regression, C = 10**, train trên 112 text,
-  112 question/title và 7 mô tả intent. NB/SVM vẫn có thể dùng để so sánh.
-- Trả kết quả khi **cosine >= 0,15 và max posterior intent >= 0,34**.
-- App hiển thị intent/confidence, nội dung top-k, nguồn và cosine; có banner từ chối.
-
-Tái lập số liệu của code đã ghép trên 120 câu benchmark:
-
-```powershell
-.\.venv\Scripts\python.exe scripts/evaluate.py
-```
-
-Kết quả: full MRR **0,943**, intent accuracy **97,1%**, end-to-end **108/120**,
-từ chối **15/15 OOC**. Script lưu `config.json`, `per_query.csv`, `summary.csv` và `ablation.csv`
-vào `experiments/results/midterm-sample/`.
-
-Đây là **tái lập cấu hình cố định trên benchmark đã được xem**, không phải kết quả
-CV hay ước lượng trên tập test chưa đụng đến. Script báo cáo riêng full MRR của
-slide và MRR@10 của bộ thí nghiệm cũ. Toàn bộ các bài thực nghiệm so sánh trong `experiments/`
-đã được hoàn thiện đầy đủ:
-- `experiments/noise_curve.py` (E3b): Đo lường suy thoái nhiễu chính tả 0..3 lỗi gõ, lưu tại `experiments/results/dev/noise_curve.csv` và hình vẽ `experiments/results/figures/noise_curve.png`.
-- `experiments/intent_cv.py` (E5b): 5-fold Stratified Cross-Validation cho 9 mô hình phân loại intent, lưu tại `experiments/results/dev/intent_cv.csv`.
-- `experiments/run_ablation.py`: Chạy đầy đủ các nhóm E0, E1, E2, E3 (char_wb), E4 (hybrid) và E7 (BM25).
-- `experiments/slide_comparisons.py`: Tính lại bảng 8 phương pháp truy hồi ở slide 6 (kể cả BM25 và LSA)
-  và bảng 5 mô hình intent ở slide 7 — hai bảng vốn chép từ tài liệu nghiên cứu nói trên. Slide 7 khớp
-  cả 5 dòng; slide 6 khớp Hit@1 paraphrase ở mọi dòng, full MRR lệch tối đa 0,005 (LSA). Kết quả ở
-  `experiments/results/midterm-sample/slide6_comparison.csv` và `slide7_intent_comparison.csv`.
-
-Chi tiết cấu hình và thay đổi API tương thích: [notes/midterm_integration.md](notes/midterm_integration.md).
-
-Slide đã rà soát: [HTML tiếng Việt](presentation/presentation.html),
-[HTML tiếng Anh](presentation/presentation_en.html),
-[PDF tiếng Việt](presentation/presentation.pdf),
-[PDF tiếng Anh](presentation/presentation_en.pdf).
-Xem [cách xuất PDF và nguồn số liệu](presentation/README.md), [lời dẫn thuyết trình 10 phút](presentation/speaker_notes_vi_10min.md), cùng [kịch bản live demo 90s](presentation/LIVE_DEMO.md) ([danh sách câu hỏi demo](presentation/demo_queries.txt)).
-
-Bài báo IEEE viết sau giữa kỳ ([Bản PDF](report/report.pdf) · [Bản nguồn HTML](report/ieee_report.html) ·
-[README](report/README.md)) **đã được thay thế** bởi báo cáo cuối kỳ
-`report/61FIT3AIN-TUT02_G07_P12_report.docx`. Bài này chỉ có số trên benchmark (ví dụ 100% OOC) mà
-không có kết quả tập dev, nên không dùng để trích số; hai file PDF/HTML của nó không được đưa vào gói nộp
-(xem `.gitattributes`).
-
-## Tái lập số liệu của báo cáo cuối kỳ
-
-Repo GitHub: <https://github.com/VinhDat267/ain_project>. Cần Python 3.11; trên Windows thay
-`.venv/bin/python` bằng `.\.venv\Scripts\python.exe`. Các lệnh dưới đây khớp với Phụ lục A của báo cáo.
+Các lệnh dưới đây khớp với Phụ lục A của báo cáo. Mỗi script ghi kết quả vào `experiments/results/`.
 
 ```bash
-python3.11 -m venv .venv
-.venv/bin/python -m pip install -r requirements.txt
 .venv/bin/python -m pytest -q                         # 137 passed, 2 deselected
-.venv/bin/python -m streamlit run starter/app.py      # 1 lệnh chạy ứng dụng
 .venv/bin/python scripts/evaluate.py                  # Bảng 3 và 5 (benchmark 120 câu)
 .venv/bin/python scripts/evaluate.py --split dev      # Bảng 3 và 5 (tập dev 146 câu)
 .venv/bin/python experiments/run_ablation.py --split test --final   # baseline của Bảng 3
@@ -123,31 +75,50 @@ python3.11 -m venv .venv
 .venv/bin/python experiments/business_metrics.py      # top-3 trả đúng 101/105
 ```
 
-Ngoài Phụ lục A, `experiments/slide_comparisons.py` tính lại bảng so sánh ở slide 6 và 7 giữa kỳ (xem mục trên);
-hai bảng này không có trong báo cáo cuối kỳ.
+- Hai test bị deselect trong `pytest.ini` là test của đề kiểm tra rằng `classify_intent` và `retrieve` vẫn còn là stub. Chúng sai khi lõi đã được cài đặt, nên được bỏ qua.
+- Batch `--split test --final` đã chạy một lần và ghi `experiments/results/test/LOCK`. Muốn chạy lại phải thêm `--rerun-reason "<lý do>"`. Kết quả của lần chạy đó đã có sẵn trong `experiments/results/test/`.
 
-Batch `--split test --final` đã chạy một lần và ghi `experiments/results/test/LOCK`; muốn chạy lại phải thêm
-`--rerun-reason "<lý do>"`. File Word của báo cáo được dựng bằng `report/build_final_report.py`
-(nội dung ở `report/report_content.py`), rồi `report/finalize_report.ps1` để Word cập nhật mục lục.
+## Ứng dụng web (tùy chọn)
+
+Ngoài ứng dụng Streamlit, repo có một bản web độc lập: backend FastAPI ở `webapp/backend/`, giao diện React/TypeScript ở `webapp/frontend/`. Bản này dùng chung lõi `starter/student_core.py`. Chạy local cần thêm **Node.js và npm** để build giao diện. Nếu không có Node.js, dùng Docker.
+
+```powershell
+.\scripts\run_webapp.ps1        # build giao diện nếu chưa có, chạy tại http://127.0.0.1:8000
+.\scripts\run_webapp.ps1 -Dev   # FastAPI reload + Vite HMR tại http://127.0.0.1:5173
+docker compose up --build       # đóng gói bằng Docker, port 8000
+```
+
+## Báo cáo và slide
+
+- **Báo cáo cuối kỳ:** `report/61FIT3AIN-TUT02_G07_P12_report.docx`, viết trên template của môn. File được dựng bằng `report/build_final_report.py`, nội dung nằm ở `report/report_content.py`. Sau đó chạy `report/finalize_report.ps1` để Word cập nhật mục lục.
+- **Slide giữa kỳ:** [PDF tiếng Anh](presentation/presentation_en.pdf) (bản nộp), [PDF tiếng Việt](presentation/presentation.pdf), cùng bản HTML ([tiếng Anh](presentation/presentation_en.html), [tiếng Việt](presentation/presentation.html)). Xem thêm [cách xuất PDF và nguồn số liệu](presentation/README.md), [lời dẫn thuyết trình 10 phút](presentation/speaker_notes_vi_10min.md), [kịch bản live demo](presentation/LIVE_DEMO.md) và [danh sách câu hỏi demo](presentation/demo_queries.txt).
+- **Bài IEEE cũ (đã thay thế):** viết sau giữa kỳ, chỉ có số trên benchmark, nên không dùng để trích số. Bài này không có trong gói nộp, chỉ có trên GitHub: [PDF](https://github.com/VinhDat267/ain_project/blob/main/report/report.pdf), [HTML](https://github.com/VinhDat267/ain_project/blob/main/report/ieee_report.html).
+
+## Bản giữa kỳ
+
+Lõi hiện tại giữ nguyên cấu hình đã trình bày ở giữa kỳ. Cấu hình này lấy từ tài liệu nghiên cứu nội bộ của nhóm (không có trong repo). Chi tiết cấu hình và API ở [notes/midterm_integration.md](notes/midterm_integration.md).
+
+`experiments/slide_comparisons.py` tính lại hai bảng so sánh ở slide 6 (8 phương pháp truy hồi) và slide 7 (5 mô hình intent). Slide 7 khớp cả 5 dòng. Slide 6 khớp Hit@1 paraphrase ở mọi dòng, full MRR lệch tối đa 0,005 (dòng LSA). Kết quả ở `experiments/results/midterm-sample/`.
 
 ## Cấu trúc repo
 
 | Đường dẫn | Nội dung |
 |---|---|
-| `starter/` | Code lõi: `retrieval.py` (TF-IDF, cosine, `explain`), `intent.py` (phân loại intent), `student_core.py` (API công khai), `app.py` (giao diện Streamlit) |
-| `webapp/` | Ứng dụng web độc lập: backend FastAPI (`webapp/backend/`) và giao diện React/TypeScript (`webapp/frontend/`), đóng gói qua `Dockerfile` và `docker-compose.yml` |
-| `experiments/` | Script đánh giá và thí nghiệm (E0–E7, E3b, E5b), tập câu hỏi dev (146 câu), kết quả và biểu đồ |
-| `data/` | Kho tài liệu (84 FAQ, 28 thông báo) và 120 câu hỏi đánh giá của môn học, giữ nguyên bản gốc |
-| `report/` | Bộ sinh báo cáo cuối kỳ Word theo template chính thức (`build_final_report.py`, `report_content.py`, `finalize_report.ps1`) và bài báo IEEE cũ đã được thay thế (`ieee_report.html`, `report.pdf`, không có trong gói nộp) |
-| `tests/` | Kiểm thử tự động (137 active unit & integration tests, 2 deselected sanity stub tests) |
-| `notes/` | Tính tay (TF-IDF & Naive Bayes), phân tích lỗi, phân tích kho dữ liệu, quy trình chọn cấu hình, ngân hàng câu hỏi vấn đáp |
-| `scripts/` | Sinh dữ liệu của môn học, `evaluate.py` tái lập code mẫu midterm và `run_webapp.ps1` |
+| `starter/` | Code lõi: `retrieval.py` (TF-IDF, cosine, `explain()`), `bm25.py`, `intent.py` (phân loại intent), `preprocess.py`, `student_core.py` (API công khai), `app.py` (giao diện Streamlit) |
+| `experiments/` | Script đánh giá và thí nghiệm (E0–E7, E3b, E5b), tập câu hỏi dev 146 câu, kết quả và biểu đồ |
+| `scripts/` | `evaluate.py` (đánh giá cấu hình sản phẩm), sinh dữ liệu của đề, vẽ hình, `run_webapp.ps1`, `package_submission.ps1` |
+| `tests/` | 137 test tự động (unit và tích hợp) và 2 test stub của đề được deselect |
+| `data/` | Kho tài liệu (84 FAQ, 28 thông báo) và 120 câu hỏi benchmark của đề, giữ nguyên bản gốc |
+| `webapp/` | Ứng dụng web độc lập (FastAPI + React), đóng gói qua `Dockerfile` và `docker-compose.yml` |
+| `report/` | Báo cáo cuối kỳ (`.docx`) và bộ dựng báo cáo |
+| `presentation/` | Slide giữa kỳ, lời dẫn và kịch bản demo |
+| `notes/` | Tính tay TF-IDF và Naive Bayes, phân tích lỗi, thống kê kho dữ liệu, quy trình chọn cấu hình, ngân hàng câu hỏi vấn đáp |
 
 ## Tài liệu của nhóm
 
-- [PLAN.md](PLAN.md): kế hoạch Midterm, phân vai, danh sách việc và hạn chót, dàn ý thuyết trình.
-- [INTERFACE.md](INTERFACE.md): hợp đồng kỹ thuật giữa các thành viên (chữ ký hàm, định dạng dữ liệu, cách đánh giá).
 - [ASSIGNMENT.md](ASSIGNMENT.md): đề bài gốc của môn học.
+- [PLAN.md](PLAN.md): kế hoạch giữa kỳ, phân vai, danh sách việc và dàn ý thuyết trình.
+- [INTERFACE.md](INTERFACE.md): hợp đồng kỹ thuật giữa các thành viên (chữ ký hàm, định dạng dữ liệu, cách đánh giá).
 - [notes/learning_path.md](notes/learning_path.md): lộ trình học cho từng thành viên, kèm link tài liệu.
 
 ## Nhóm
@@ -157,6 +128,8 @@ Batch `--split test --final` đã chạy một lần và ghi `experiments/result
 | Nguyễn Đạt Vinh (nhóm trưởng) | Đánh giá, thí nghiệm, điều phối |
 | Lương Việt Anh | Truy hồi (TF-IDF, cosine) |
 | Nguyễn Ánh Dương | Phân loại intent, ứng dụng demo |
+
+Tỷ lệ đóng góp của từng người ở Phụ lục B của báo cáo cuối kỳ.
 
 ## Nguồn
 
