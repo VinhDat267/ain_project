@@ -1,8 +1,10 @@
 # Files left out of `git archive`, and so out of code/ in the submission zip
 # (scripts/package_submission.ps1). They stay in the GitHub repository.
 #
-# The post-midterm IEEE paper is superseded by the final report
-# (report/61FIT3AIN-TUT02_G07_P12_report.docx): it quotes benchmark-only numbers
-# and no development-split results, so it must not ship as a second report.
-report/report.pdf export-ignore
-report/ieee_report.html export-ignore
+# The zip carries the slides and the report in its own slides/ and report/ folders,
+# so code/ holds no second copy of them. That leaves out presentation/ (slides,
+# speaker notes, demo script) and report/ (the .docx, its builder, the lecturer's
+# template and guide, the figures, and the superseded post-midterm IEEE paper).
+# Figure 3 is redrawn by scripts/make_architecture.py, which stays in code/.
+/presentation export-ignore
+/report export-ignore
