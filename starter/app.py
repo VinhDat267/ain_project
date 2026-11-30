@@ -225,8 +225,6 @@ with tab_search:
 
     if classify_clicked and query.strip():
         intent, confidence = classify_intent(query)
-        office = office_for_intent(intent)
-        st.success(f"Intent: {intent} · confidence {confidence:.0%}")
 
         # Structured Two-Column Office Ticket with Intent Probability Ranking (Fixes BE-4)
         top_intents = get_intent_ranking(query, top_n=3)
@@ -235,27 +233,42 @@ with tab_search:
             for idx, (int_name, prob) in enumerate(top_intents, start=1)
         ])
 
-        ticket_html = f"""
-        <div class="orca-office-ticket">
-            <div class="orca-ticket-grid">
-                <div>
-                    <div class="orca-ticket-label">Contact named in the corpus</div>
-                    <div class="orca-ticket-name">{office['name']}</div>
-                    <div class="orca-ticket-text">{office['role']}</div>
-                    <div class="orca-ticket-well">
-                        <div class="orca-ticket-label">Intent posterior (uncalibrated)</div>
-                        {ranking_items}
+        if confidence < intent_thresh:
+            # Same rule as the refusal path below: under the intent gate the label is the
+            # classifier's forced guess, so no office is named for it.
+            st.warning(
+                f"Intent: {intent} · confidence {confidence:.0%}, below the intent gate ({intent_thresh:.0%}). "
+                "This label is only the classifier's best guess, so no office is suggested."
+            )
+            render_html(
+                "<div class='orca-office-ticket'><div class='orca-ticket-well'>"
+                f"<div class='orca-ticket-label'>Intent posterior (uncalibrated)</div>{ranking_items}"
+                "</div></div>"
+            )
+        else:
+            office = office_for_intent(intent)
+            st.success(f"Intent: {intent} · confidence {confidence:.0%}")
+            ticket_html = f"""
+            <div class="orca-office-ticket">
+                <div class="orca-ticket-grid">
+                    <div>
+                        <div class="orca-ticket-label">Contact named in the corpus</div>
+                        <div class="orca-ticket-name">{office['name']}</div>
+                        <div class="orca-ticket-text">{office['role']}</div>
+                        <div class="orca-ticket-well">
+                            <div class="orca-ticket-label">Intent posterior (uncalibrated)</div>
+                            {ranking_items}
+                        </div>
+                    </div>
+                    <div>
+                        <div class="orca-ticket-label">Self-service channel</div>
+                        <div class="orca-ticket-name">{office['contact']}</div>
+                        <div class="orca-ticket-text">Source: <code>{office['evidence']}</code>. The corpus lists no buildings, rooms or opening hours.</div>
                     </div>
                 </div>
-                <div>
-                    <div class="orca-ticket-label">Self-service channel</div>
-                    <div class="orca-ticket-name">{office['contact']}</div>
-                    <div class="orca-ticket-text">Source: <code>{office['evidence']}</code>. The corpus lists no buildings, rooms or opening hours.</div>
-                </div>
             </div>
-        </div>
-        """
-        render_html(ticket_html)
+            """
+            render_html(ticket_html)
 
     elif should_retrieve and query.strip():
         # Retrieve candidate documents through the dual gate (cosine + intent posterior)
@@ -286,13 +299,17 @@ with tab_search:
             ranked = _get_retriever().rank(query)
             best_cosine = ranked[0][1] if ranked else 0.0
 
-            def gate(value: float, limit: float, as_pct: bool) -> str:
+            def gate(value: float, limit: float, as_pct: bool, needs_overlap: bool = False) -> str:
                 shown, bound = (f"{value:.0%}", f"{limit:.0%}") if as_pct else (f"{value:.2f}", f"{limit:.2f}")
+                if needs_overlap and value <= 0.0:
+                    # student_core.retrieve also refuses a query that shares no n-gram with any
+                    # document, whatever the slider says.
+                    return f"{shown} (gate ≥ {bound}, no shared n-gram with any document, failed)"
                 return f"{shown} (gate ≥ {bound}, {'passed' if value >= limit else 'failed'})"
 
             st.info(
                 f"**Outside the indexed documents.** None of the {len(documents)} FAQs and notices matches well enough.\n\n"
-                f"**Why it was rejected:** best cosine similarity {gate(best_cosine, similarity_thresh, False)} · "
+                f"**Why it was rejected:** best cosine similarity {gate(best_cosine, similarity_thresh, False, needs_overlap=True)} · "
                 f"intent confidence {gate(confidence, intent_thresh, True)}.\n\n"
                 f"**Topics it covers:** {topic_list}.\n\n"
                 f"**Tips:**\n"

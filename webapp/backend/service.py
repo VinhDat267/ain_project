@@ -369,7 +369,8 @@ def run_stress_test(
                 top1_correct += 1
                 top3_delivered += 1
                 status = "top1_pass"
-            elif expected_doc in result_ids:
+            elif expected_doc in result_ids[:3]:
+                # Only the first three cards count as delivered in the top 3, whatever top_k is.
                 top3_delivered += 1
                 status = "top3_rescue"
             else:

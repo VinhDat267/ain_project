@@ -78,6 +78,15 @@ def test_lodo_excludes_the_expected_document_from_knn():
     assert lodo["intent_conf"] <= full["intent_conf"]
 
 
+def test_lodo_recomputes_the_majority_without_the_expected_document():
+    # With d1 left out, tuition (d3) and exam (d2) tie, and ties go to the earlier intent (exam).
+    full = evaluate_run(QUERIES[:1], DOCS, JaccardRetriever(DOCS), "majority", "full").iloc[0]
+    lodo = evaluate_run(QUERIES[:1], DOCS, JaccardRetriever(DOCS), "majority", "lodo").iloc[0]
+    assert full["pred_intent"] == "tuition"
+    assert lodo["pred_intent"] == "exam"
+    assert lodo["intent_conf"] == pytest.approx(0.5)
+
+
 def test_load_queries_concatenates_dev_files_and_rejects_duplicates(tmp_path):
     header = "id,query,type,expected_intent,expected_doc_id,notes\n"
     (tmp_path / "queries_dev_a.csv").write_text(header + "a1,hello,normal,exam,d2,\n", encoding="utf-8")

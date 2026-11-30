@@ -127,6 +127,16 @@ def test_stress_test_presets(client: TestClient) -> None:
     assert custom.json()["summary"]["total"] == 2
 
 
+def test_stress_test_delivered_top3_counts_only_the_first_three_cards(client: TestClient) -> None:
+    """With top_k = 10, documents ranked 4th to 10th must not count as delivered in the top 3."""
+    summaries = {
+        k: client.post("/api/stress-test", json={"preset": "benchmark_120", "top_k": k}).json()["summary"]
+        for k in (3, 10)
+    }
+    assert summaries[3]["top3_delivered"] == 101
+    assert summaries[10]["top3_delivered"] == summaries[3]["top3_delivered"]
+
+
 def test_documents_endpoints(client: TestClient) -> None:
     all_docs = client.get("/api/documents")
     assert all_docs.status_code == 200
