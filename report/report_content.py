@@ -315,8 +315,9 @@ BLOCKS = [
           "question here (Section 4.3). An inverted index would matter only for much larger corpora."),
     ("h2", "3.4  Implementation and Design Decisions"),
     ("p", "The system uses Python 3.11, NumPy 1.26 [@numpy] for the retriever, scikit-learn 1.5 [@sklearn] for "
-          "the intent classifier and the cross-checks, pandas for the evaluation, Streamlit 1.39 [@streamlit] for "
-          "the application, and FastAPI with React for the optional web app. The team wrote the tokeniser, the "
+          "the intent classifier and the cross-checks, pandas 2.2 [@pandas] for the evaluation, Matplotlib 3.9 "
+          "[@matplotlib] for the figures, Streamlit 1.39 [@streamlit] for the application, and FastAPI with React "
+          "[@react] for the optional web app. The team wrote the tokeniser, the "
           "char_wb analyzer, TF-IDF weighting, cosine ranking, explain(), BM25, the Jaccard baseline, all metrics "
           "and the evaluation harness; scikit-learn is used only for the intent models and, in tests, to check "
           "that our TF-IDF scores equal TfidfVectorizer’s. Table {tab:decisions} lists the key decisions."),
@@ -595,8 +596,14 @@ REFERENCES = {
              "pp. 357–362, 2020.",
     "sklearn": "F. Pedregosa *et al.*, “Scikit-learn: Machine learning in Python,” *J. Mach. Learn. "
                "Res.*, vol. 12, pp. 2825–2830, 2011.",
+    "pandas": "W. McKinney, “Data structures for statistical computing in Python,” in *Proc. 9th Python "
+              "Sci. Conf. (SciPy)*, Austin, TX, USA, 2010, pp. 56–61.",
+    "matplotlib": "J. D. Hunter, “Matplotlib: A 2D graphics environment,” *Comput. Sci. Eng.*, vol. 9, "
+                  "no. 3, pp. 90–95, 2007.",
     "streamlit": "Snowflake Inc., “Streamlit documentation.” [Online]. Available: "
                  "https://docs.streamlit.io (accessed Nov. 25, 2026).",
+    "react": "Meta Platforms, Inc., “React.” [Online]. Available: https://react.dev "
+             "(accessed Nov. 30, 2026).",
     "guo": "C. Guo, G. Pleiss, Y. Sun, and K. Q. Weinberger, “On calibration of modern neural "
            "networks,” in *Proc. 34th Int. Conf. Mach. Learn. (ICML)*, Sydney, NSW, Australia, 2017, "
            "pp. 1321–1330.",
@@ -630,9 +637,11 @@ CONTRIBUTIONS = [
                                       "core wiring; hand calculation; development paraphrase and OOC queries; "
                                       "noise curve, cross-validation, UI redesign, business metrics; IEEE draft",
      "35"),
-    ("2401040080", "Nguyễn Ánh Dương", "Development query drafting (paraphrase and OOC review); manual UI and "
-                                       "edge-case testing; midterm presentation and live demo support; oral Q&A "
-                                       "preparation and report proofreading", "30"),
+    ("2401040080", "Nguyễn Ánh Dương", "Intent classifier: model comparison (Naive Bayes, Logistic Regression, "
+                                       "SVM) and intent experiments; development query drafting (paraphrase "
+                                       "and OOC review); manual UI and edge-case testing; midterm presentation "
+                                       "and live demo support; oral Q&A preparation and report proofreading",
+     "30"),
 ]
 
 AI_TOOLS = [
