@@ -1,4 +1,7 @@
-"""Draw Figure 1 (system architecture) in black and white for the final report."""
+"""Draw Figure 3 of the final report (system architecture) in black and white.
+
+Writes report/figures/fig_architecture.png, the file report/build_final_report.py embeds.
+"""
 from pathlib import Path
 
 import matplotlib
@@ -50,5 +53,7 @@ arrow(50, 13.1, 50, 8.9); label(53.5, 11.0, "top-3 list or empty list", ha="left
 ax.plot([25.6, -3, -3], [2.5, 2.5, 72], color="black", lw=1.1)
 arrow(-3, 72, 25.6, 72); label(-1.8, 60, "shown to the student", ha="left")
 
-out = Path(__file__).with_name("fig_architecture.png")
+out = Path(__file__).resolve().parent.parent / "report" / "figures" / "fig_architecture.png"
+out.parent.mkdir(parents=True, exist_ok=True)
 fig.savefig(out, bbox_inches="tight", facecolor="white")
+print(out)

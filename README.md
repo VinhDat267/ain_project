@@ -73,7 +73,7 @@ Các lệnh dưới đây khớp với Phụ lục A của báo cáo. Mỗi scri
 .venv/bin/python experiments/noise_curve.py           # đường cong lỗi chính tả, mục 4.3
 .venv/bin/python experiments/scenarios.py             # Bảng 6 (14 kịch bản)
 .venv/bin/python experiments/business_metrics.py      # top-3 trả đúng 101/105
-.venv/bin/python report/figures/make_architecture.py  # Hình 3 (kiến trúc)
+.venv/bin/python scripts/make_architecture.py         # Hình 3 (kiến trúc)
 ```
 
 - Hình 1 và 2 là ảnh chụp ứng dụng Streamlit:
@@ -98,9 +98,13 @@ docker compose up --build       # đóng gói bằng Docker, port 8000
 
 ## Báo cáo và slide
 
-- **Báo cáo cuối kỳ:** `report/61FIT3AIN-TUT02_G07_P12_report.docx`, viết trên template của môn. File được dựng bằng `report/build_final_report.py`, nội dung nằm ở `report/report_content.py`. Sau đó chạy `report/finalize_report.ps1` để Word cập nhật mục lục.
-- **Slide giữa kỳ:** [PDF tiếng Anh](presentation/presentation_en.pdf) (bản nộp), [PDF tiếng Việt](presentation/presentation.pdf), cùng bản HTML ([tiếng Anh](presentation/presentation_en.html), [tiếng Việt](presentation/presentation.html)). Xem thêm [cách xuất PDF và nguồn số liệu](presentation/README.md), [lời dẫn thuyết trình 10 phút](presentation/speaker_notes_vi_10min.md), [kịch bản live demo](presentation/LIVE_DEMO.md) và [danh sách câu hỏi demo](presentation/demo_queries.txt).
-- **Bài IEEE cũ (đã thay thế):** viết sau giữa kỳ, chỉ có số trên benchmark, nên không dùng để trích số. Bài này không có trong gói nộp, chỉ có trên GitHub: [PDF](https://github.com/VinhDat267/ain_project/blob/main/report/report.pdf), [HTML](https://github.com/VinhDat267/ain_project/blob/main/report/ieee_report.html).
+Trong gói nộp, báo cáo và slide nằm ở hai thư mục riêng, bên ngoài `code/`:
+- `report/61FIT3AIN-TUT02_G07_P12_report.docx`: báo cáo cuối kỳ;
+- `slides/61FIT3AIN-TUT02_G07_P12_midterm_slides.pdf`: slide giữa kỳ tiếng Anh.
+
+Vì vậy `code/` không chứa lại hai thư mục `presentation/` và `report/` của repo. Hai thư mục này chỉ có trên GitHub:
+- [presentation/](https://github.com/VinhDat267/ain_project/tree/main/presentation): slide giữa kỳ bản PDF và HTML (tiếng Anh, tiếng Việt), lời dẫn thuyết trình 10 phút, kịch bản live demo và danh sách câu hỏi demo.
+- [report/](https://github.com/VinhDat267/ain_project/tree/main/report): bộ dựng báo cáo. `build_final_report.py` lấy nội dung từ `report_content.py` và template của môn; sau đó `finalize_report.ps1` để Word cập nhật mục lục. Thư mục này còn chứa các hình của báo cáo và bài IEEE cũ. Bài IEEE viết sau giữa kỳ, chỉ có số trên benchmark, đã được thay thế, nên không dùng để trích số.
 
 ## Bản giữa kỳ
 
@@ -114,12 +118,12 @@ Lõi hiện tại giữ nguyên cấu hình đã trình bày ở giữa kỳ. C�
 |---|---|
 | `starter/` | Code lõi: `retrieval.py` (TF-IDF, cosine, `explain()`), `bm25.py`, `intent.py` (phân loại intent), `preprocess.py`, `student_core.py` (API công khai), `app.py` (giao diện Streamlit) |
 | `experiments/` | Script đánh giá và thí nghiệm (E0–E7, E3b, E5b), tập câu hỏi dev 146 câu, kết quả và biểu đồ |
-| `scripts/` | `evaluate.py` (đánh giá cấu hình sản phẩm), sinh dữ liệu của đề, vẽ hình, `run_webapp.ps1`, `package_submission.ps1` |
+| `scripts/` | `evaluate.py` (đánh giá cấu hình sản phẩm), `make_architecture.py` (Hình 3), sinh dữ liệu của đề, vẽ ma trận nhầm lẫn, `run_webapp.ps1`, `package_submission.ps1` |
 | `tests/` | 141 test tự động (unit và tích hợp) và 2 test stub của đề được deselect |
 | `data/` | Kho tài liệu (84 FAQ, 28 thông báo) và 120 câu hỏi benchmark của đề, giữ nguyên bản gốc |
 | `webapp/` | Ứng dụng web độc lập (FastAPI + React), đóng gói qua `Dockerfile` và `docker-compose.yml` |
-| `report/` | Báo cáo cuối kỳ (`.docx`) và bộ dựng báo cáo |
-| `presentation/` | Slide giữa kỳ, lời dẫn và kịch bản demo |
+| `report/` | Báo cáo cuối kỳ (`.docx`) và bộ dựng báo cáo. Chỉ có trên GitHub, không có trong `code/` của gói nộp |
+| `presentation/` | Slide giữa kỳ, lời dẫn và kịch bản demo. Chỉ có trên GitHub, không có trong `code/` của gói nộp |
 | `notes/` | Tính tay TF-IDF và Naive Bayes, phân tích lỗi, thống kê kho dữ liệu, quy trình chọn cấu hình, ngân hàng câu hỏi vấn đáp |
 
 ## Tài liệu của nhóm

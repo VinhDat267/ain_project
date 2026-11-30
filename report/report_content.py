@@ -639,7 +639,7 @@ REPRO_LINES = [
     ".venv/bin/python experiments/noise_curve.py  # typo curve, Section 4.3",
     ".venv/bin/python experiments/scenarios.py    # Table 6",
     ".venv/bin/python experiments/business_metrics.py  # top-3 delivery 101/105",
-    ".venv/bin/python report/figures/make_architecture.py  # Figure 3",
+    ".venv/bin/python scripts/make_architecture.py       # Figure 3",
     "# Figures 1-2: screenshots of the Streamlit app, see code/README.md",
     ".venv/bin/python -m streamlit run starter/app.py  # the application",
     "# Repository: https://github.com/VinhDat267/ain_project",
