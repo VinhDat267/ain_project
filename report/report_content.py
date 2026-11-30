@@ -155,7 +155,7 @@ BLOCKS = [
           "[@ji], and the course forbids hosted language models as the core algorithm. Project 12 of the course "
           "kit [@kit] therefore asks for a classical solution: retrieve the right existing document, say which "
           "topic the question belongs to, and say plainly when nothing in the corpus answers it. Our assistant "
-          "never generates text; every answer a student sees is a document the office wrote."),
+          "never generates text; every answer a student sees is the text of a document in the corpus."),
     ("h2", "1.2  Problem Statement"),
     ("p", "Given a free-text English question *q* and a fixed corpus *D* of *N* = 112 documents, each labelled "
           "with one of seven intents, the system must return either a ranked list of at most *k* = 3 documents "
@@ -217,8 +217,10 @@ BLOCKS = [
     ("p", "**Abstention.** Let *s*_{1}(*q*) be the highest cosine and *p*(*q*) = max_{c} *P*(*c* | *q*) the "
           "intent confidence. The answer is"),
     ("eq", "gate", EQ_GATE),
-    ("p", "with *τ*_{s} = 0.15 and *τ*_{p} = 0.34. An in-corpus question is handled correctly when *a*(*q*) ranks "
-          "the expected document first; an out-of-corpus question when *a*(*q*) = ∅."),
+    ("p", "with *τ*_{s} = 0.15 and *τ*_{p} = 0.34. A query that shares no feature with any document "
+          "(*s*_{1}(*q*) = 0) is also refused, which matters only when the slider sets *τ*_{s} = 0. An in-corpus "
+          "question is handled correctly when *a*(*q*) ranks the expected document first; an out-of-corpus "
+          "question when *a*(*q*) = ∅."),
     ("h2", "2.2  Selected Method"),
     ("p", "As a hand-worked example of Equations ({eq:tfidf}) and ({eq:cos}) with word features, take *N* = 3 "
           "documents D1 “tuition fees due semester”, D2 “exam schedule posted semester” and D3 "
@@ -303,7 +305,7 @@ BLOCKS = [
         "4: if ||q|| = 0: return []                        # no known feature",
         "5: q <- q / ||q||;  s <- M q                      # N cosine scores",
         "6: R <- documents sorted by s descending, ties by id",
-        "7: if s(R_1) < tau_s: return []                   # gate 1: similarity floor",
+        "7: if s(R_1) <= 0 or s(R_1) < tau_s: return []    # gate 1: similarity floor",
         "8: p <- max_c P(c | word_tfidf(q))                # gate 2: intent confidence",
         "9: if p < tau_p: return []",
         "10: return the first k items of R",
@@ -311,8 +313,9 @@ BLOCKS = [
     ("p", "**Complexity.** Building the index costs O(*L*) for a corpus of total length *L* plus O(*N*|*V*|) to "
           "fill the dense 112 × 8,398 matrix (7.5 MB in float64). A query of length ℓ costs O(ℓ) for its "
           "features, O(*N*|*V*|) for the matrix-vector product, O(*N* log *N*) for the sort and O(7|*V*_{w}|) for "
-          "the classifier over the word vocabulary *V*_{w}: linear in the corpus size, about one millisecond per "
-          "question here (Section 4.3). An inverted index would matter only for much larger corpora."),
+          "the classifier over the word vocabulary *V*_{w}. The matrix-vector product dominates, so the cost grows "
+          "about linearly with the corpus size; it is about one millisecond per question here (Section 4.3). An "
+          "inverted index would matter only for much larger corpora."),
     ("h2", "3.4  Implementation and Design Decisions"),
     ("p", "The system uses Python 3.11, NumPy 1.26 [@numpy] for the retriever, scikit-learn 1.5 [@sklearn] for "
           "the intent classifier and the cross-checks, pandas 2.2 [@pandas] for the evaluation, Matplotlib 3.9 "
@@ -347,12 +350,14 @@ BLOCKS = [
           "and its 35 normal queries also appear in the intent training texts, so benchmark numbers are "
           "optimistic. The development split in experiments/dev/ has 146 queries: 49 normal and 49 typo queries "
           "generated from the 49 FAQs that no benchmark query targets (typo seed 42000 + *i*), and 28 "
-          "paraphrases and 20 OOC questions written by hand by the team. The product configuration was "
+          "paraphrases and 20 OOC questions written by hand by the team. As in the benchmark, its normal queries "
+          "are FAQ questions that also appear in the intent training texts. The product configuration was "
           "not re-tuned on it, so it is our closest estimate for fresh questions."),
     ("p", "**Protocol and environment.** The pipeline is deterministic: reruns give identical scores, and every "
           "committed result matched when we re-ran the experiments for this report, so we report single values. "
           "Intent models are also evaluated by stratified 5-fold cross-validation over the 112 documents (seed "
-          "42) and by leave-one-document-out (LODO), which removes the target document from training. Hardware "
+          "42) and by leave-one-document-out (LODO), which removes the target document from training (for k-NN, "
+          "from the neighbours; the IDF still uses all 112 documents). Hardware "
           "and software: AMD Ryzen 5 5600H laptop CPU, 20 GB RAM, Windows 11, Python 3.11.16, NumPy 1.26.4, "
           "scikit-learn 1.5.2, pandas 2.2.3, Streamlit 1.39.0. Appendix A gives the command for every table."),
     ("h2", "4.2  Evaluation Metrics"),
@@ -404,20 +409,24 @@ BLOCKS = [
           "accuracy: on the development split, word TF-IDF Logistic Regression scores 0.881 with every document "
           "in training but 0.651 under LODO, and 1-NN drops from 0.889 to 0.571 (dev/ablation_E5_compare.csv)."),
     ("table", "cv", "Intent classification, stratified 5-fold cross-validation over the 112 documents (mean ± "
-                    "std over folds; experiments/intent_cv.py). Best values in bold.",
+                    "std over folds; experiments/intent_cv.py). Each model is fitted on the document texts of the "
+                    "training folds with default settings (Logistic Regression: C = 1, raw TF); the product model "
+                    "adds C = 10, sublinear TF and the questions and intent descriptions, and was not "
+                    "cross-validated. Best values in bold.",
      [["Model", "Accuracy", "Macro-F1"]],
      [["Majority class", "0.134 ± 0.003", "0.034 ± 0.001"],
       ["k-NN, k = 1 / k = 5", "0.769 ± 0.073 / 0.814 ± 0.101", "0.741 ± 0.102 / 0.793 ± 0.123"],
       ["Multinomial Naive Bayes, BoW / TF-IDF", "0.804 ± 0.071 / 0.831 ± 0.084", "0.787 ± 0.091 / 0.826 ± 0.097"],
       ["Logistic Regression, BoW", "0.823 ± 0.060", "0.807 ± 0.067"],
-      ["Logistic Regression, TF-IDF (product)", "**0.876 ± 0.074**", "**0.872 ± 0.085**"],
+      ["Logistic Regression, TF-IDF", "**0.876 ± 0.074**", "**0.872 ± 0.085**"],
       ["Linear SVM, BoW / TF-IDF", "0.867 ± 0.072 / 0.867 ± 0.083", "0.860 ± 0.084 / 0.861 ± 0.094"]],
      [3070, 3000, 3000], {"center_from": 1, "size": 20}),
     ("p", "**Typo robustness and latency.** With *k* = 0 to 3 adjacent swaps injected into the 49 normal "
           "development queries (experiments/noise_curve.py), Hit@1 of word TF-IDF and Jaccard falls to 0.837 at "
-          "*k* = 3, while char_wb stays at 1.000 for *k* = 0, 1 and 3 and at 0.959 for *k* = 2 (one query, since "
-          "each level draws new random typos). After start-up the median latency per development query is "
-          "0.85 ms, and the 840-word stress query of Section 5 takes 3.2 ms."),
+          "*k* = 3, while char_wb stays at 1.000 for *k* = 0, 1 and 3 and at 0.959 for *k* = 2 (two queries, since "
+          "each level draws new random typos). This curve compares analyzers with raw TF; the product adds "
+          "sublinear TF. After start-up the median latency per development query, measured by "
+          "scripts/evaluate.py, is 0.85 ms, and the 840-word stress query of Section 5 takes 3.2 ms."),
     ("h2", "4.4  Discussion"),
     ("p", "**Why the method beats the baseline.** Character n-grams keep most features of a misspelled word, so "
           "typos cost almost nothing, and sub-word overlap gives partial credit to variants such as *register* "
@@ -491,7 +500,7 @@ BLOCKS = [
           "contributions are n-grams of *overlap* (erl, erla, erlap, overl, …, 0.0169 each), a word in the "
           "class FAQ but not in the exam FAQ, which says *conflict*. The mirror case q_056 (“How can I tell "
           "if my class times conflict with each other?”) ranks the class FAQ 11th because the n-grams of "
-          "*conflict* carry a high idf in an exam-conflict notice. Root cause: the algorithm is lexical, and the "
+          "*conflict* carry a high idf in an exam-conflict notice. Root cause: the algorithm is lexical; for S5 the "
           "intent (class_schedule, 37%) is wrong too. Fix: a small domain synonym table applied to the query "
           "(overlap ↔ conflict, full ↔ no open seats) and separate scores for the stored question and the answer."),
     ("p", "**F2 — false abstention (S6, benchmark q_064).** The correct document is ranked first (0.297), but "
@@ -527,7 +536,7 @@ BLOCKS = [
         "sliders, feedback, a dashboard read from result files, a Vietnamese-input notice and office contacts "
         "taken only from the corpus (an earlier version showed invented rooms and opening hours).",
         "**Engineering.** The core also runs as a FastAPI and React web app in Docker, and continuous "
-        "integration runs the 137 tests, builds the front end and smoke-tests the container.",
+        "integration runs the 141 tests, builds the front end and smoke-tests the container.",
     ]),
 
     ("h1", "6  Limitations, Ethics and Conclusion"),
@@ -538,10 +547,15 @@ BLOCKS = [
           "queries overlap the training data. The data are small and synthetic: one query moves a rate by three "
           "to five points and no real student questions were available. The confidence shown is an "
           "uncalibrated posterior, and the system handles English only, keeps no conversation context and does "
-          "not check whether a notice has expired. Next steps: (1) collect a fresh held-out set written by "
-          "someone who has not seen the corpus and choose *τ*_{p} on a validation part of it; (2) add a curated "
-          "synonym table and question/answer weighting, measured on the development paraphrases; (3) add an "
-          "out-of-scope class trained on negative questions and calibrate the classifier."),
+          "not check whether a notice has expired. No benchmark or development query targets one of the 28 "
+          "notices, so notice retrieval is not measured. The gates do not check that the predicted intent "
+          "matches the intent of the top document: the two disagree for 5 of the 103 answered benchmark questions "
+          "and 11 of the 119 answered development questions (per_query.csv). Next steps: (1) collect a fresh "
+          "held-out set written by someone who has not seen the corpus, including questions about notices, and "
+          "choose *τ*_{p} on a validation part of it; (2) add a curated synonym table and question/answer "
+          "weighting, measured on the development paraphrases; (3) add an out-of-scope class trained on negative "
+          "questions and calibrate the classifier; (4) refuse or flag an answer whose top document disagrees "
+          "with the predicted intent."),
     ("h2", "6.2  Ethical Considerations"),
     ("p", "The main risk is over-trust: a well-formatted card looks authoritative even when it is the wrong "
           "document, which happens silently for 10 of the 105 in-corpus benchmark questions. The application "
@@ -557,9 +571,9 @@ BLOCKS = [
           "using hand-written char_wb TF-IDF retrieval, a Logistic Regression intent classifier and a dual-gate "
           "abstention rule, packaged as an explainable Streamlit application. On the course benchmark it reaches "
           "a full MRR of 0.943 and 108/120 correct decisions with all 15 out-of-corpus questions refused, well "
-          "above a Jaccard baseline (balanced E2E 0.914 against 0.614). On fresh team-written questions it keeps "
-          "perfect normal and typo retrieval but refuses only 12/20 out-of-corpus questions and rarely finds "
-          "heavily reworded ones. The main lesson concerns evaluation more than algorithms: a threshold chosen "
+          "above a Jaccard baseline (balanced E2E 0.914 against 0.614). On the 146-query development split, which "
+          "the configuration was never tuned on, it keeps perfect normal and typo retrieval but refuses only 12 of "
+          "the team's 20 out-of-corpus questions and rarely finds heavily reworded ones. The main lesson concerns evaluation more than algorithms: a threshold chosen "
           "while looking at the test set looks perfect on that set, and only an untouched split shows how the "
           "system will behave for real students."),
 ]
@@ -613,7 +627,7 @@ REPRO_LINES = [
     "python3.11 -m venv .venv                     # Windows: py -3.11 -m venv .venv",
     ".venv/bin/python -m pip install -r requirements.txt",
     r"# On Windows replace .venv/bin/python with .venv\Scripts\python.exe",
-    ".venv/bin/python -m pytest -q                # 137 passed, 2 deselected",
+    ".venv/bin/python -m pytest -q                # 141 passed, 2 deselected",
     ".venv/bin/python scripts/evaluate.py         # Tables 3 and 5 (benchmark)",
     ".venv/bin/python scripts/evaluate.py --split dev      # Tables 3 and 5 (dev)",
     ".venv/bin/python experiments/run_ablation.py --split test --final",
@@ -625,6 +639,8 @@ REPRO_LINES = [
     ".venv/bin/python experiments/noise_curve.py  # typo curve, Section 4.3",
     ".venv/bin/python experiments/scenarios.py    # Table 6",
     ".venv/bin/python experiments/business_metrics.py  # top-3 delivery 101/105",
+    ".venv/bin/python report/figures/make_architecture.py  # Figure 3",
+    "# Figures 1-2: screenshots of the Streamlit app, see code/README.md",
     ".venv/bin/python -m streamlit run starter/app.py  # the application",
     "# Repository: https://github.com/VinhDat267/ain_project",
 ]

@@ -3,9 +3,13 @@
 Each scenario calls the public core (``student_core.retrieve`` and
 ``classify_intent``) exactly as the Streamlit app does, with the product
 thresholds, and records what a student would see. The outcome rule is fixed in
-advance per scenario: ``expect`` is a document id that must be ranked first,
-``"top3:<id>"`` for a document that must appear among the three cards, or
-``"abstain"`` when the right behaviour is to refuse.
+advance per scenario. ``expect`` is either ``"abstain"`` (Pass when the system
+refuses, Fail otherwise) or a document id, written ``"<id>"`` or
+``"top3:<id>"``: both forms give Pass when that document is ranked first,
+Partial when it is only among the three cards, and Fail otherwise. The
+``top3:`` prefix only marks scenarios where a second- or third-card answer
+still helps the student; it does not change the score. S7 scores only its
+tuition target, although its exam question is answered by the second card.
 
 Writes ``experiments/results/scenarios/scenarios.csv``.
 """

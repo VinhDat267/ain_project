@@ -120,9 +120,11 @@ def make_intent_predictor(intent: IntentSpec, documents: list[dict[str, Any]], i
     """Return ``predict(query, ranked, expected_doc_id) -> (intent, confidence)``."""
     lodo = intent_mode == "lodo"
     if intent == "majority":
-        label = majority_intent(documents)
-        share = sum(doc["intent"] == label for doc in documents) / max(len(documents), 1)
-        return lambda query, ranked, expected: (label, share)
+        def predict_majority(query: str, ranked: list, expected: str) -> tuple[str, float]:
+            pool = [doc for doc in documents if not (lodo and expected and doc["id"] == expected)]
+            label = majority_intent(pool)
+            return label, sum(doc["intent"] == label for doc in pool) / max(len(pool), 1)
+        return predict_majority
     if intent in ("knn1", "knn5"):
         k = int(intent[3:])
         return lambda query, ranked, expected: knn_intent(ranked, k, exclude_id=expected if lodo and expected else None)
@@ -166,8 +168,10 @@ def evaluate_run(
     ``retriever`` is any object with ``rank()``/``search()`` (``Retriever``,
     ``JaccardRetriever`` or ``BM25Retriever``). ``"majority"`` is the chance
     baseline; ``"knn1"`` / ``"knn5"`` vote over the retriever ranking
-    (``knn1`` == top1_doc). ``intent_mode="lodo"`` refits the classifier
-    without ``expected_doc_id``, or excludes it from the k-NN neighbours.
+    (``knn1`` == top1_doc). ``intent_mode="lodo"`` refits the classifier and
+    recomputes the majority without ``expected_doc_id``. For k-NN it excludes
+    that document from the neighbours; the retriever, and so its IDF, still
+    covers every document.
     ``intent_threshold`` optionally enables the sample's second abstention gate;
     the default keeps the original cosine-only comparison protocol.
     """

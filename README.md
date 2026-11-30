@@ -23,7 +23,7 @@ câu hỏi ─► tokenize ─► vector TF-IDF ─► cosine với 112 tài li�
 
 ## Kết quả chính
 
-| Chỉ số | Benchmark 120 câu của đề | Tập dev 146 câu nhóm tự viết |
+| Chỉ số | Benchmark 120 câu của đề | Tập dev 146 câu (98 câu sinh từ FAQ, 48 câu nhóm tự viết) |
 |---|---|---|
 | Paraphrase MRR@10 | 0,827 | 0,320 |
 | Typo Hit@1 | 1,000 | 1,000 |
@@ -32,7 +32,7 @@ câu hỏi ─► tokenize ─► vector TF-IDF ─► cosine với 112 tài li�
 | Quyết định đúng (end-to-end) | 108/120 | 111/146 |
 | Balanced E2E | 0,914 | 0,659 |
 
-Hai ngưỡng được chọn khi nhóm đã xem benchmark, nên số trên benchmark là lạc quan. Tập dev cho ước lượng sát thực tế hơn: câu paraphrase vẫn là điểm yếu, và 8/20 câu ngoài kho vẫn được trả lời. Phân tích đầy đủ ở mục 4–5 của báo cáo cuối kỳ.
+Hai ngưỡng được chọn khi nhóm đã xem benchmark, nên số trên benchmark là lạc quan. Tập dev chưa được dùng để chỉnh cấu hình, nên cho ước lượng sát thực tế hơn: câu paraphrase vẫn là điểm yếu, và 8/20 câu ngoài kho vẫn được trả lời. Ở cả hai tập, câu `normal` là nguyên văn câu hỏi FAQ, cũng có trong dữ liệu huấn luyện intent. Phân tích đầy đủ ở mục 4–5 của báo cáo cuối kỳ.
 
 ## Cài đặt
 
@@ -64,7 +64,7 @@ Mở <http://localhost:8501>. Ứng dụng chạy hoàn toàn offline và có:
 Các lệnh dưới đây khớp với Phụ lục A của báo cáo. Mỗi script ghi kết quả vào `experiments/results/`.
 
 ```bash
-.venv/bin/python -m pytest -q                         # 137 passed, 2 deselected
+.venv/bin/python -m pytest -q                         # 141 passed, 2 deselected
 .venv/bin/python scripts/evaluate.py                  # Bảng 3 và 5 (benchmark 120 câu)
 .venv/bin/python scripts/evaluate.py --split dev      # Bảng 3 và 5 (tập dev 146 câu)
 .venv/bin/python experiments/run_ablation.py --split test --final   # baseline của Bảng 3
@@ -73,8 +73,16 @@ Các lệnh dưới đây khớp với Phụ lục A của báo cáo. Mỗi scri
 .venv/bin/python experiments/noise_curve.py           # đường cong lỗi chính tả, mục 4.3
 .venv/bin/python experiments/scenarios.py             # Bảng 6 (14 kịch bản)
 .venv/bin/python experiments/business_metrics.py      # top-3 trả đúng 101/105
+.venv/bin/python report/figures/make_architecture.py  # Hình 3 (kiến trúc)
 ```
 
+- Hình 1 và 2 là ảnh chụp ứng dụng Streamlit:
+  - Hình 1(a): câu *"How do I reset my Student Portal password?"*.
+  - Hình 1(b): câu *"Can I rent a kayak from the campus recreation center?"*.
+  - Hình 2(a): câu S5 *"Two of my finals overlap on the same day - who do I tell?"*, bật Research & Inspector Mode.
+  - Hình 2(b): tab Dashboard.
+
+  Ảnh Hình 1 nằm ở `output/playwright/live-demo/` (`01-normal.png`, `05-kayak.png`); cách chụp ghi trong `observations.json` cùng thư mục.
 - Hai test bị deselect trong `pytest.ini` là test của đề kiểm tra rằng `classify_intent` và `retrieve` vẫn còn là stub. Chúng sai khi lõi đã được cài đặt, nên được bỏ qua.
 - Batch `--split test --final` đã chạy một lần và ghi `experiments/results/test/LOCK`. Muốn chạy lại phải thêm `--rerun-reason "<lý do>"`. Kết quả của lần chạy đó đã có sẵn trong `experiments/results/test/`.
 
@@ -107,7 +115,7 @@ Lõi hiện tại giữ nguyên cấu hình đã trình bày ở giữa kỳ. C�
 | `starter/` | Code lõi: `retrieval.py` (TF-IDF, cosine, `explain()`), `bm25.py`, `intent.py` (phân loại intent), `preprocess.py`, `student_core.py` (API công khai), `app.py` (giao diện Streamlit) |
 | `experiments/` | Script đánh giá và thí nghiệm (E0–E7, E3b, E5b), tập câu hỏi dev 146 câu, kết quả và biểu đồ |
 | `scripts/` | `evaluate.py` (đánh giá cấu hình sản phẩm), sinh dữ liệu của đề, vẽ hình, `run_webapp.ps1`, `package_submission.ps1` |
-| `tests/` | 137 test tự động (unit và tích hợp) và 2 test stub của đề được deselect |
+| `tests/` | 141 test tự động (unit và tích hợp) và 2 test stub của đề được deselect |
 | `data/` | Kho tài liệu (84 FAQ, 28 thông báo) và 120 câu hỏi benchmark của đề, giữ nguyên bản gốc |
 | `webapp/` | Ứng dụng web độc lập (FastAPI + React), đóng gói qua `Dockerfile` và `docker-compose.yml` |
 | `report/` | Báo cáo cuối kỳ (`.docx`) và bộ dựng báo cáo |

@@ -201,6 +201,45 @@ def test_app_exposes_similarity_threshold_slider_by_default_and_abstains_when_ra
     assert any("Information not found — please contact the administrative office." in item.value for item in app.error)
 
 
+def test_app_refusal_reason_reports_no_shared_ngram_even_with_both_gates_at_zero():
+    """'???!!!' shares no n-gram with any document, so the core refuses it at any slider value; the reason must say so."""
+    app = AppTest.from_file(str(Path(student_core.__file__).with_name("app.py")), default_timeout=30).run()
+    app.toggle[0].set_value(True).run()
+    for slider in app.slider:
+        if "Cosine Similarity Threshold" in slider.label or "Intent Confidence Gate" in slider.label:
+            slider.set_value(0.0)
+    app.text_input[0].set_value("???!!!")
+    app.button[1].click().run()
+
+    assert not app.exception
+    assert any("Information not found" in item.value for item in app.error)
+    reason = next(item.value for item in app.info if "Why it was rejected" in item.value)
+    cosine_part = reason.split("·")[0]
+    assert "no shared n-gram" in cosine_part and "failed" in cosine_part and "passed" not in cosine_part
+
+
+def test_app_classify_below_the_intent_gate_names_no_office():
+    """'Classify intent' follows the refusal rule: below the intent gate the label is a guess, so no office ticket."""
+    app = AppTest.from_file(str(Path(student_core.__file__).with_name("app.py")), default_timeout=30).run()
+    app.text_input[0].set_value("Can I rent a kayak from the campus recreation center?")
+    app.button[0].click().run()
+
+    assert not app.exception
+    assert len(app.success) == 0
+    assert any("below the intent gate" in item.value for item in app.warning)
+    assert not any("Contact named in the corpus" in item.value for item in app.markdown)
+
+
+def test_app_classify_above_the_intent_gate_shows_the_office_ticket():
+    app = AppTest.from_file(str(Path(student_core.__file__).with_name("app.py")), default_timeout=30).run()
+    app.text_input[0].set_value("When is tuition due for the semester?")
+    app.button[0].click().run()
+
+    assert not app.exception
+    assert any("tuition" in item.value for item in app.success)
+    assert any("Contact named in the corpus" in item.value for item in app.markdown)
+
+
 def test_app_result_cards_display_explicit_source_file_attribution():
     """Result cards must explicitly display source file provenance (faq.json vs. notices.json)."""
     app = AppTest.from_file(str(Path(student_core.__file__).with_name("app.py")), default_timeout=30).run()
