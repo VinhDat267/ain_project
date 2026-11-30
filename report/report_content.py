@@ -625,14 +625,14 @@ REPRO_LINES = [
 CONTRIBUTIONS = [
     ("2301040198", "Nguyễn Đạt Vinh*", "Leader and reviewer; evaluation harness, metrics and baselines; BM25; "
                                         "threshold and gate experiments; integration of the midterm core; "
-                                        "midterm slides; final review fixes, web app packaging and CI; report", "40"),
+                                        "midterm slides; final review fixes, web app packaging and CI; report", "35"),
     ("2301040004", "Lương Việt Anh", "Retrieval engine (TF-IDF, char_wb, cosine, explain()), preprocessing and "
                                       "core wiring; hand calculation; development paraphrase and OOC queries; "
                                       "noise curve, cross-validation, UI redesign, business metrics; IEEE draft",
-     "40"),
+     "35"),
     ("2401040080", "Nguyễn Ánh Dương", "Development query drafting (paraphrase and OOC review); manual UI and "
                                        "edge-case testing; midterm presentation and live demo support; oral Q&A "
-                                       "preparation and report proofreading", "20"),
+                                       "preparation and report proofreading", "30"),
 ]
 
 AI_TOOLS = [
